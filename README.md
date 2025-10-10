@@ -11,10 +11,12 @@ This project is a **React + TypeScript** single-page application (SPA) built wit
 **Tech Stack:**
 
 - ⚛️ React 19 + TypeScript + Vite (frontend)
+- 🧪 Vitest + React Testing Library (testing)
 - ☁️ AWS S3 for hosting
 - 🌎 AWS CloudFront for CDN
 - 🧱 Terraform for infrastructure-as-code
 - 🧰 Makefile for local automation
+- 🎣 Husky + lint-staged (pre-commit hooks)
 - 🤖 GitHub Actions for CI/CD
 
 ---
@@ -106,16 +108,26 @@ After deployment, Terraform will output:
 
 ## 🧰 Makefile Commands
 
-| Command        | Description                                                |
-| -------------- | ---------------------------------------------------------- |
-| `make build`   | Builds the React app                                       |
-| `make deploy`  | Builds and uploads to S3, invalidates CloudFront cache     |
-| `make init`    | Initializes Terraform                                      |
-| `make plan`    | Shows planned Terraform changes                            |
-| `make apply`   | Applies Terraform changes and shows outputs                |
-| `make outputs` | Displays S3 bucket, CloudFront domain, and distribution ID |
-| `make destroy` | Removes infrastructure                                     |
-| `make clean`   | Removes build artifacts and node_modules                   |
+Run `make help` or just `make` to see all available commands.
+
+### Quick Reference
+
+| Command         | Description                                  |
+| --------------- | -------------------------------------------- |
+| `make help`     | Show all available commands                  |
+| `make install`  | Install npm dependencies                     |
+| `make dev`      | Start development server                     |
+| `make test`     | Run all tests                                |
+| `make lint`     | Run ESLint                                   |
+| `make validate` | Run all checks (lint + format + type + test) |
+| `make build`    | Build the React app for production           |
+| `make init`     | Initialize Terraform                         |
+| `make plan`     | Show planned Terraform changes               |
+| `make apply`    | Apply Terraform changes and show outputs     |
+| `make deploy`   | Build and deploy to AWS                      |
+| `make destroy`  | Remove infrastructure                        |
+
+See [Makefile](makefile) for the complete list of 25+ commands.
 
 ---
 
@@ -203,7 +215,31 @@ Visit `https://<cloudfront-domain>` to see your deployed site.
 
 ## 🧪 Testing
 
-Run the linter:
+Run all tests:
+
+```bash
+npm test
+```
+
+Run tests in watch mode:
+
+```bash
+npm run test:watch
+```
+
+Run tests with UI:
+
+```bash
+npm run test:ui
+```
+
+Generate coverage report:
+
+```bash
+npm run test:coverage
+```
+
+Run linter:
 
 ```bash
 npm run lint
@@ -237,15 +273,13 @@ Built with ❤️ using:
 
 ## 📚 Additional Resources
 
-- [📖 DEVELOPMENT.md](DEVELOPMENT.md) - Detailed development guide
-- [🤝 CONTRIBUTING.md](CONTRIBUTING.md) - Contribution guidelines
-- [🔒 SECURITY.md](SECURITY.md) - Security policy and best practices
+- [📖 DEVELOPMENT.md](DEVELOPMENT.md) - Complete development guide
+- [🤝 CONTRIBUTING.md](CONTRIBUTING.md) - How to contribute
+- [🔒 SECURITY.md](SECURITY.md) - Security policy
 - [⚡ QUICK_REFERENCE.md](QUICK_REFERENCE.md) - Command cheat sheet
-- [🎣 PRE_COMMIT_SETUP.md](PRE_COMMIT_SETUP.md) - Git hooks documentation
+- [🧪 src/test/README.md](src/test/README.md) - Testing guide
+- [☁️ terraform/README.md](terraform/README.md) - Infrastructure docs
 - [📝 CHANGELOG.md](CHANGELOG.md) - Version history
-- [☁️ terraform/README.md](terraform/README.md) - Infrastructure documentation
-- [💰 AWS Free Tier](https://aws.amazon.com/free/) - Cost information
-- [📘 Terraform AWS Provider Docs](https://registry.terraform.io/providers/hashicorp/aws/latest/docs)
 
 ---
 

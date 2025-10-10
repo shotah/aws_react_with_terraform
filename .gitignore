@@ -41,3 +41,7 @@ override.tf.json
 .env
 .env.local
 .env.*.local
+
+# Test coverage
+coverage/
+.nyc_output/

@@ -1,186 +1,150 @@
 # Contributing Guide
 
-Thank you for considering contributing to this project! This guide will help you get started.
+Thank you for contributing! This guide will help you get started quickly.
 
 ---
 
-## 🚀 Getting Started
-
-### 1. Fork and Clone
+## 🚀 Quick Start
 
 ```bash
-# Fork the repository on GitHub, then clone your fork
+# 1. Fork and clone
 git clone https://github.com/YOUR_USERNAME/aws_react_with_terraform.git
 cd aws_react_with_terraform
 
-# Add the upstream remote
-git remote add upstream https://github.com/shotah/aws_react_with_terraform.git
-```
+# 2. Install dependencies
+make install
 
-### 2. Install Dependencies
-
-```bash
-npm ci
-```
-
-### 3. Create a Branch
-
-```bash
+# 3. Create a branch
 git checkout -b feature/your-feature-name
+
+# 4. Start developing
+make dev
 ```
 
 ---
 
 ## 💻 Development Workflow
 
-### Running Locally
+### Before You Commit
+
+**Pre-commit hooks run automatically**, but you can also run these manually:
 
 ```bash
-npm run dev
+make validate    # Runs: lint + format + type-check + test
 ```
 
-The app will be available at [http://localhost:5173](http://localhost:5173) with hot reload enabled.
+### Code Standards
 
-### Code Quality
-
-Before committing, ensure your code passes all checks:
-
-```bash
-# Run linter
-npm run lint
-
-# Build to check for TypeScript errors
-npm run build
-
-# Preview production build
-npm run preview
-```
-
----
-
-## 📝 Code Standards
-
-### TypeScript
-
-- Use TypeScript for all new code
-- Avoid using `any` types
-- Export types and interfaces from component files when needed
-
-### React
-
-- Use functional components with hooks
-- Keep components small and focused
-- Extract reusable logic into custom hooks
-
-### File Organization
-
-- Split large files into smaller, well-named components
-- Group related files in directories
-- Use index files for cleaner imports
-
-### Naming Conventions
-
-- Components: PascalCase (e.g., `UserProfile.tsx`)
-- Hooks: camelCase with `use` prefix (e.g., `useAuth.ts`)
-- Utilities: camelCase (e.g., `formatDate.ts`)
-- Constants: UPPER_SNAKE_CASE (e.g., `API_BASE_URL`)
-
----
-
-## 🧪 Testing
-
-Currently, this project doesn't have formal tests, but when adding them:
-
-- Write unit tests for utilities and hooks
-- Write integration tests for critical user flows
-- Aim for meaningful coverage, not just high percentages
-
----
-
-## 📦 Commits
+- Use **TypeScript** for all code
+- Follow **ESLint** rules (auto-fixed on commit)
+- Use **Prettier** for formatting (auto-formatted on commit)
+- Write **tests** for new features
 
 ### Commit Messages
 
-Follow the [Conventional Commits](https://www.conventionalcommits.org/) format:
+Follow [Conventional Commits](https://www.conventionalcommits.org/):
 
 ```
-type(scope): subject
-
-body (optional)
-
-footer (optional)
+feat(component): add new button component
+fix(api): resolve data fetching issue
+docs(readme): update installation steps
+test(utils): add tests for formatDate
 ```
 
-**Types:**
-
-- `feat`: New feature
-- `fix`: Bug fix
-- `docs`: Documentation changes
-- `style`: Code style changes (formatting, etc.)
-- `refactor`: Code refactoring
-- `test`: Adding or updating tests
-- `chore`: Maintenance tasks
-
-**Examples:**
-
-```
-feat(auth): add user login functionality
-fix(deploy): correct CloudFront invalidation path
-docs(readme): update installation instructions
-chore(deps): update react to v19
-```
+**Types**: `feat`, `fix`, `docs`, `style`, `refactor`, `test`, `chore`
 
 ---
 
 ## 🔄 Pull Request Process
 
-### 1. Update Your Branch
+1. **Keep PRs focused** - One feature/fix per PR
+2. **Update tests** - Add/update tests for your changes
+3. **Run checks** - Ensure `make validate` passes
+4. **Update docs** - Update README/docs if needed
+5. **Add description** - Clearly explain what and why
 
-```bash
-git fetch upstream
-git rebase upstream/main
+### PR Template
+
+```markdown
+## Changes
+
+- Added X feature
+- Fixed Y bug
+
+## Testing
+
+- Added tests for X
+- Verified Y manually
+
+## Screenshots (if applicable)
+
+[Add screenshots for UI changes]
 ```
-
-### 2. Push Your Changes
-
-```bash
-git push origin feature/your-feature-name
-```
-
-### 3. Create Pull Request
-
-- Go to the repository on GitHub
-- Click "New Pull Request"
-- Select your branch
-- Fill out the PR template with:
-  - Clear description of changes
-  - Related issue numbers (if applicable)
-  - Screenshots (for UI changes)
-  - Testing notes
-
-### 4. Code Review
-
-- Address reviewer feedback promptly
-- Keep the PR scope focused
-- Ensure CI/CD checks pass
 
 ---
 
-## 🏗️ Infrastructure Changes
+## 🧪 Testing
 
-If modifying Terraform configurations:
+```bash
+# Run tests
+make test
 
-1. **Test locally first**:
+# Watch mode while developing
+make test-watch
 
-   ```bash
-   make plan
-   ```
+# Check coverage
+make test-coverage
+```
 
-2. **Document changes** in the PR description
+See [DEVELOPMENT.md](DEVELOPMENT.md#-testing) for detailed testing guide.
 
-3. **Consider backwards compatibility** - avoid breaking existing deployments
+---
 
-4. **Update documentation** if configuration options change
+## 📝 Code Style
+
+### React Components
+
+```tsx
+// Good: Functional component with TypeScript
+interface ButtonProps {
+  label: string
+  onClick: () => void
+}
+
+export function Button({ label, onClick }: ButtonProps) {
+  return <button onClick={onClick}>{label}</button>
+}
+```
+
+### File Naming
+
+- Components: `PascalCase.tsx` (e.g., `UserProfile.tsx`)
+- Utilities: `camelCase.ts` (e.g., `formatDate.ts`)
+- Tests: `*.test.tsx` (e.g., `Button.test.tsx`)
+
+### Keep Files Small
+
+Split large files into smaller, focused modules. See [user rules](#) - we prefer many well-named files.
+
+---
+
+## 🏗️ Project Structure
+
+```
+src/
+├── test/              # Tests (excluded from build)
+├── App.tsx            # Main app component
+├── main.tsx           # Entry point
+└── assets/            # Images, fonts, etc.
+```
+
+---
+
+## 📚 Resources
+
+- [DEVELOPMENT.md](DEVELOPMENT.md) - Complete development guide
+- [QUICK_REFERENCE.md](QUICK_REFERENCE.md) - Command cheat sheet
+- [src/test/README.md](src/test/README.md) - Testing documentation
 
 ---
 
@@ -188,57 +152,49 @@ If modifying Terraform configurations:
 
 ### Before Opening an Issue
 
-- Search existing issues to avoid duplicates
-- Verify the issue in the latest version
-- Collect relevant information
+- Search existing issues
+- Check if it's reproducible
+- Collect error messages/logs
 
 ### Issue Template
 
 ```markdown
-**Description:**
-A clear description of the issue
+**Description**: Clear description of the issue
 
-**Steps to Reproduce:**
+**Steps to Reproduce**:
 
 1. Step one
 2. Step two
-3. ...
 
-**Expected Behavior:**
-What should happen
+**Expected**: What should happen
+**Actual**: What actually happens
 
-**Actual Behavior:**
-What actually happens
+**Environment**:
 
-**Environment:**
-
-- OS: [e.g., macOS 13.0]
-- Node version: [e.g., 20.0.0]
-- Browser: [e.g., Chrome 120]
-
-**Additional Context:**
-Screenshots, logs, etc.
+- OS: macOS/Windows/Linux
+- Node version: X.X.X
+- Browser: Chrome/Safari/etc.
 ```
 
 ---
 
 ## 💡 Feature Requests
 
-We welcome feature suggestions! When proposing a feature:
-
 1. Check if it already exists or has been suggested
-2. Clearly describe the use case
+2. Describe the use case clearly
 3. Explain why it would benefit the project
 4. Consider offering to implement it
 
 ---
 
-## 📄 License
+## ❓ Questions
 
-By contributing, you agree that your contributions will be licensed under the Apache License 2.0.
+- Check [DEVELOPMENT.md](DEVELOPMENT.md) for development questions
+- Open a [GitHub Discussion](https://github.com/shotah/aws_react_with_terraform/discussions) for general questions
+- Open an issue for bugs only
 
 ---
 
 ## 🙏 Thank You!
 
-Your contributions make this project better for everyone. We appreciate your time and effort!
+Your contributions make this project better. We appreciate your time and effort!

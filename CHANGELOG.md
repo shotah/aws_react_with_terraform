@@ -13,10 +13,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Terraform configuration for AWS S3 + CloudFront deployment
 - GitHub Actions workflow for CI/CD
 - Comprehensive documentation (README, DEVELOPMENT, CONTRIBUTING, SECURITY)
-- Makefile for local automation
+- Makefile for local automation with `.env` support
 - ESLint and Prettier configuration
 - VS Code workspace settings
 - Issue and PR templates
+- **Unit testing with Vitest + React Testing Library**
+- **Pre-commit hooks with Husky + lint-staged**
+- Test coverage reporting
+- Visual test UI (`npm run test:ui`)
 
 ### Infrastructure
 
@@ -24,14 +28,34 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - CloudFront distribution with OAI
 - Automatic HTTPS enforcement
 - SPA routing support (404/403 redirects to index.html)
+- Automatic CloudFront distribution ID retrieval
+
+### Testing
+
+- 8 comprehensive tests for App component
+- Vitest configuration with jsdom environment
+- React Testing Library setup
+- Test coverage tracking with v8
+- Watch mode and UI mode support
+
+### Pre-commit Hooks
+
+- Auto-format with Prettier on every commit
+- Auto-fix with ESLint on every commit
+- Type checking before every push
+- Full test suite runs before every push
 
 ### Documentation
 
-- Complete README with badges
-- Development guide
-- Contributing guidelines
-- Security policy
-- Terraform documentation
+- **README.md** - Project overview and quick start
+- **DEVELOPMENT.md** - Complete development guide (testing, building, deploying, hooks, makefile)
+- **CONTRIBUTING.md** - Simplified contribution guide
+- **SECURITY.md** - Security policy and best practices
+- **QUICK_REFERENCE.md** - Command cheat sheet
+- **CHANGELOG.md** - Version history
+- **terraform/README.md** - Infrastructure documentation
+- **src/test/README.md** - Testing documentation
+- **.env.example** - Environment variable template
 
 ---
 

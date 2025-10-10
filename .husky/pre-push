@@ -1,6 +1,6 @@
 # Run type checking before push
 npm run type-check
 
-# Run tests (uncomment when you add tests)
-# npm test
+# Run tests
+npm test
 

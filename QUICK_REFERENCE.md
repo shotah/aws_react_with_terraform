@@ -16,11 +16,29 @@ npm run build
 # Preview production build
 npm run preview
 
+# Run tests
+npm test
+
+# Run tests in watch mode
+npm run test:watch
+
+# Run tests with UI
+npm run test:ui
+
+# Generate coverage report
+npm run test:coverage
+
 # Run linter
 npm run lint
 
+# Lint and auto-fix
+npm run lint:fix
+
 # Format code
 npm run format
+
+# Check formatting
+npm run format:check
 
 # Type check
 npm run type-check
@@ -31,6 +49,13 @@ npm run type-check
 ## ☁️ AWS Deployment
 
 ```bash
+# Show all available commands
+make help
+
+# First time setup
+make install         # Install npm dependencies
+make setup-env       # Create .env file
+
 # Initialize Terraform
 make init
 
@@ -43,8 +68,14 @@ make apply
 # See deployment info
 make outputs
 
-# Deploy code only (after infrastructure is set up)
+# Deploy code (includes build)
 make deploy
+
+# Deploy without rebuilding
+make deploy-only
+
+# Just invalidate CloudFront cache
+make invalidate
 
 # Clean up everything
 make destroy
