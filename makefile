@@ -24,7 +24,7 @@ endef
 .PHONY: help all install dev test test-watch test-ui test-coverage \
         lint lint-fix format format-check type-check validate \
         build clean preview \
-        init plan apply destroy outputs deploy deploy-only invalidate \
+        init validate-tf format-tf plan apply destroy outputs deploy deploy-only invalidate \
         setup-env check-env check-aws
 
 # ==== HELP ====
@@ -62,6 +62,8 @@ help: ## Show this help message
 	@echo.
 	@echo INFRASTRUCTURE ^(Terraform^):
 	@echo   init                Initialize Terraform
+	@echo   validate-tf         Validate Terraform configuration
+	@echo   format-tf           Format Terraform files
 	@echo   plan                Show planned Terraform changes
 	@echo   apply               Apply Terraform changes and show outputs
 	@echo   outputs             Show Terraform outputs ^(URLs, IDs, etc.^)
@@ -147,6 +149,17 @@ clean: ## Remove build artifacts and dependencies
 
 init: ## Initialize Terraform
 	cd terraform && terraform init
+
+validate-tf: ## Validate Terraform configuration
+	@echo Validating Terraform configuration...
+	cd terraform && terraform fmt -check
+	cd terraform && terraform validate
+	@echo [SUCCESS] Terraform configuration is valid!
+
+format-tf: ## Format Terraform files
+	@echo Formatting Terraform files...
+	cd terraform && terraform fmt -recursive
+	@echo [SUCCESS] Terraform files formatted!
 
 plan: check-env ## Show planned Terraform changes
 	cd terraform && terraform plan -var="bucket_name=$(BUCKET_NAME)" -var="region=$(REGION)"

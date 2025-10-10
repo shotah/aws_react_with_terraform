@@ -59,6 +59,9 @@ make setup-env       # Create .env file
 # Initialize Terraform
 make init
 
+# Validate configuration
+make validate-tf
+
 # Preview changes
 make plan
 
