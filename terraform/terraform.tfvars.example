@@ -1,0 +1,10 @@
+# Copy this file to terraform.tfvars and update with your values
+# terraform.tfvars is gitignored for security
+
+# AWS Region to deploy resources
+region = "us-west-2"
+
+# S3 bucket name - must be globally unique
+# Change this to your own unique bucket name
+bucket_name = "myapp-frontend-prod"
+
