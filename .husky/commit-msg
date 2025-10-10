@@ -1,0 +1,7 @@
+#!/usr/bin/env sh
+. "$(dirname -- "$0")/_/husky.sh"
+
+# Validate commit message format (optional - enforces conventional commits)
+# Uncomment to enable:
+# npx --no -- commitlint --edit ${1}
+
