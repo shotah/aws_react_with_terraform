@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState, ReactNode } from 'react'
+import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
 import {
   getCurrentUser,
   signIn,
@@ -97,7 +97,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return { userId: 'dev-user-id' } as SignUpOutput
     }
     const result = await signUp({
-      username: email,
+      username,
       password,
       options: {
         userAttributes: {
