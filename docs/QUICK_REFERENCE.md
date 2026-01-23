@@ -56,11 +56,8 @@ make help
 make install         # Install npm dependencies
 make setup-env       # Create .env file
 
-# Initialize Terraform
-make init
-
-# Validate configuration
-make validate-tf
+# Validate CloudFormation template
+make validate-cfn
 
 # Preview changes
 make plan
@@ -111,31 +108,33 @@ npm run build
 
 ---
 
-## 🔧 Terraform Commands
+## 🔧 CloudFormation Commands
 
-### Inside `terraform/` directory:
+### Using AWS CLI:
 
 ```bash
-# Initialize
-terraform init
+# Validate template
+aws cloudformation validate-template --template-body file://template.yaml
 
-# Format code
-terraform fmt
+# Create stack
+aws cloudformation create-stack \
+  --stack-name react-frontend-stack \
+  --template-body file://template.yaml \
+  --parameters ParameterKey=BucketName,ParameterValue=myapp-frontend-prod
 
-# Validate configuration
-terraform validate
-
-# Plan changes
-terraform plan -var-file="terraform.tfvars"
-
-# Apply changes
-terraform apply -var-file="terraform.tfvars"
+# Update stack
+aws cloudformation update-stack \
+  --stack-name react-frontend-stack \
+  --template-body file://template.yaml \
+  --parameters ParameterKey=BucketName,ParameterValue=myapp-frontend-prod
 
 # Show outputs
-terraform output
+aws cloudformation describe-stacks \
+  --stack-name react-frontend-stack \
+  --query 'Stacks[0].Outputs'
 
-# Destroy resources
-terraform destroy -var-file="terraform.tfvars"
+# Delete stack
+aws cloudformation delete-stack --stack-name react-frontend-stack
 ```
 
 ---
@@ -183,11 +182,17 @@ npm install
 npm run build
 ```
 
-### Terraform state issues
+### CloudFormation stack issues
 
 ```bash
-cd terraform
-terraform force-unlock LOCK-ID
+# Check stack status
+aws cloudformation describe-stacks --stack-name react-frontend-stack
+
+# View stack events (for debugging)
+aws cloudformation describe-stack-events --stack-name react-frontend-stack
+
+# If stack is stuck, you may need to delete and recreate
+# (use with caution - this will destroy resources!)
 ```
 
 ### AWS credentials not working
@@ -212,10 +217,7 @@ aws configure
 │   └── assets/              # Images, fonts, etc.
 ├── public/                  # Static assets (copied as-is)
 ├── dist/                    # Build output (gitignored)
-├── terraform/               # Infrastructure as code
-│   ├── main.tf             # Main configuration
-│   ├── variables.tf        # Input variables
-│   └── backend.tf          # State backend
+├── template.yaml            # CloudFormation template (SAM CLI pattern)
 ├── .github/                 # GitHub Actions & templates
 │   └── workflows/
 │       └── deploy.yml      # CI/CD pipeline
@@ -243,6 +245,7 @@ cp .env.example .env
 
 ```bash
 BUCKET_NAME=your-unique-bucket-name
+STACK_NAME=react-frontend-stack
 REGION=us-west-2
 CLOUDFRONT_DISTRIBUTION_ID=E1234567890ABC
 ```
@@ -294,11 +297,12 @@ Invalidating CloudFront cache (Distribution ID: E1234567890ABC)
 ## 🎯 Pre-Deployment Checklist
 
 - [ ] Created `.env` file from `.env.example`
-- [ ] Set unique `BUCKET_NAME` in `.env` or Makefile
+- [ ] Set unique `BUCKET_NAME` and `STACK_NAME` in `.env` or Makefile
 - [ ] All tests pass
 - [ ] Linter has no errors (`npm run lint`)
 - [ ] Build succeeds (`npm run build`)
-- [ ] Terraform plan reviewed (`make plan`)
+- [ ] CloudFormation template validated (`make validate-cfn`)
+- [ ] Plan reviewed (`make plan`)
 - [ ] AWS credentials configured (`aws configure`)
 - [ ] GitHub secrets configured (for CI/CD)
 
@@ -306,12 +310,12 @@ Invalidating CloudFront cache (Distribution ID: E1234567890ABC)
 
 ## 📚 Documentation Index
 
-- [README.md](README.md) - Project overview
+- [README.md](../README.md) - Project overview
 - [DEVELOPMENT.md](DEVELOPMENT.md) - Development guide
 - [CONTRIBUTING.md](CONTRIBUTING.md) - How to contribute
 - [SECURITY.md](SECURITY.md) - Security policy
 - [CHANGELOG.md](CHANGELOG.md) - Version history
-- [terraform/README.md](terraform/README.md) - Infrastructure docs
+- [template.yaml](../template.yaml) - CloudFormation infrastructure template
 
 ---
 

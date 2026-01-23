@@ -326,7 +326,7 @@ BUCKET_NAME=my-unique-bucket
 make apply
 ```
 
-See [terraform/README.md](terraform/README.md) for detailed infrastructure documentation.
+See [template.yaml](../template.yaml) for detailed infrastructure configuration.
 
 ---
 
@@ -391,8 +391,8 @@ npm run prepare
 
 ## 📚 Additional Resources
 
-- [src/test/README.md](src/test/README.md) - Testing guide
-- [terraform/README.md](terraform/README.md) - Infrastructure docs
+- [src/test/README.md](../src/test/README.md) - Testing guide
+- [template.yaml](../template.yaml) - CloudFormation infrastructure template
 - [QUICK_REFERENCE.md](QUICK_REFERENCE.md) - Command cheat sheet
 
 ---

@@ -96,7 +96,7 @@ make test-watch
 make test-coverage
 ```
 
-See [DEVELOPMENT.md](DEVELOPMENT.md#-testing) for detailed testing guide.
+See [DEVELOPMENT.md](DEVELOPMENT.md#testing) for detailed testing guide.
 
 ---
 
@@ -144,7 +144,7 @@ src/
 
 - [DEVELOPMENT.md](DEVELOPMENT.md) - Complete development guide
 - [QUICK_REFERENCE.md](QUICK_REFERENCE.md) - Command cheat sheet
-- [src/test/README.md](src/test/README.md) - Testing documentation
+- [src/test/README.md](../src/test/README.md) - Testing documentation
 
 ---
 

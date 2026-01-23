@@ -11,12 +11,15 @@ export
 # ==== CONFIGURATION ====
 # These defaults can be overridden by creating a .env file (see .env.example)
 export BUCKET_NAME?=myapp-frontend-prod
+export STACK_NAME?=react-frontend-stack
 export REGION?=us-west-2
 export CLOUDFRONT_DISTRIBUTION_ID?=
+export ALLOWED_IP_RANGES?=
+export ALLOWED_EMAIL_DOMAINS?=
 
-# Get distribution ID from Terraform (only when needed)
+# Get distribution ID from CloudFormation stack (only when needed)
 define get_distribution_id
-$(shell cd terraform 2>nul && terraform output -raw cloudfront_distribution_id 2>nul || echo "")
+$(shell aws cloudformation describe-stacks --stack-name $(STACK_NAME) --region $(REGION) --query 'Stacks[0].Outputs[?OutputKey==`CloudFrontDistributionId`].OutputValue' --output text 2>nul || echo "")
 endef
 
 # ==== PHONY TARGETS ====
@@ -24,7 +27,7 @@ endef
 .PHONY: help all install dev test test-watch test-ui test-coverage \
         lint lint-fix format format-check type-check validate \
         build clean preview \
-        init validate-tf format-tf plan apply destroy outputs deploy deploy-only invalidate \
+        validate-cfn plan apply destroy outputs deploy deploy-only invalidate \
         setup-env check-env check-aws
 
 # ==== HELP ====
@@ -34,7 +37,7 @@ endef
 help: ## Show this help message
 	@echo.
 	@echo ========================================
-	@echo AWS React with Terraform - Makefile
+	@echo AWS React with CloudFormation - Makefile
 	@echo ========================================
 	@echo.
 	@echo DEVELOPMENT:
@@ -60,13 +63,11 @@ help: ## Show this help message
 	@echo   preview             Preview production build locally
 	@echo   clean               Remove build artifacts and dependencies
 	@echo.
-	@echo INFRASTRUCTURE ^(Terraform^):
-	@echo   init                Initialize Terraform
-	@echo   validate-tf         Validate Terraform configuration
-	@echo   format-tf           Format Terraform files
-	@echo   plan                Show planned Terraform changes
-	@echo   apply               Apply Terraform changes and show outputs
-	@echo   outputs             Show Terraform outputs ^(URLs, IDs, etc.^)
+	@echo INFRASTRUCTURE ^(CloudFormation^):
+	@echo   validate-cfn        Validate CloudFormation template
+	@echo   plan                Show what will be created/updated
+	@echo   apply               Deploy CloudFormation stack and show outputs
+	@echo   outputs             Show stack outputs ^(URLs, IDs, etc.^)
 	@echo   destroy             Destroy all infrastructure ^(use with caution^)
 	@echo.
 	@echo DEPLOYMENT:
@@ -145,44 +146,90 @@ preview: ## Preview production build locally
 clean: ## Remove build artifacts and dependencies
 	rm -rf dist node_modules coverage
 
-# ==== INFRASTRUCTURE (Terraform) ====
+# ==== INFRASTRUCTURE (CloudFormation) ====
 
-init: ## Initialize Terraform
-	cd terraform && terraform init
+validate-cfn: check-aws ## Validate CloudFormation template
+	@echo Validating CloudFormation template...
+	aws cloudformation validate-template \
+		--template-body file://template.yaml \
+		--region $(REGION)
+	@echo [SUCCESS] CloudFormation template is valid!
 
-validate-tf: ## Validate Terraform configuration
-	@echo Validating Terraform configuration...
-	cd terraform && terraform fmt -check
-	cd terraform && terraform validate
-	@echo [SUCCESS] Terraform configuration is valid!
+plan: check-env check-aws ## Show what will be created/updated
+	@echo Checking if stack exists...
+	@aws cloudformation describe-stacks --stack-name $(STACK_NAME) --region $(REGION) >nul 2>&1 && \
+		echo Stack exists - will UPDATE existing stack || \
+		echo Stack does not exist - will CREATE new stack
+	@echo.
+	@echo Stack Name: $(STACK_NAME)
+	@echo Bucket Name: $(BUCKET_NAME)
+	@echo Region: $(REGION)
+	@echo.
+	@echo Resources to be created/updated:
+	@echo   - S3 Bucket: $(BUCKET_NAME)
+	@echo   - CloudFront Origin Access Identity
+	@echo   - CloudFront Distribution
+	@echo   - S3 Bucket Policy
 
-format-tf: ## Format Terraform files
-	@echo Formatting Terraform files...
-	cd terraform && terraform fmt -recursive
-	@echo [SUCCESS] Terraform files formatted!
-
-plan: check-env ## Show planned Terraform changes
-	cd terraform && terraform plan -var="bucket_name=$(BUCKET_NAME)" -var="region=$(REGION)"
-
-apply: check-env ## Apply Terraform changes and show outputs
-	cd terraform && terraform apply -auto-approve -var="bucket_name=$(BUCKET_NAME)" -var="region=$(REGION)"
+apply: check-env check-aws validate-cfn ## Deploy CloudFormation stack and show outputs
+	@echo Deploying CloudFormation stack: $(STACK_NAME)
+	@set "PARAMS=ParameterKey=BucketName,ParameterValue=$(BUCKET_NAME)" && \
+	if not "$(ALLOWED_IP_RANGES)"=="" ( \
+		set "PARAMS=!PARAMS! ParameterKey=AllowedIPRanges,ParameterValue=$(ALLOWED_IP_RANGES)" \
+	) && \
+	if not "$(ALLOWED_EMAIL_DOMAINS)"=="" ( \
+		set "PARAMS=!PARAMS! ParameterKey=AllowedEmailDomains,ParameterValue=$(ALLOWED_EMAIL_DOMAINS)" \
+	) && \
+	aws cloudformation describe-stacks --stack-name $(STACK_NAME) --region $(REGION) >nul 2>&1 && \
+		(echo Stack exists - updating... && \
+		aws cloudformation update-stack \
+			--stack-name $(STACK_NAME) \
+			--template-body file://template.yaml \
+			--parameters !PARAMS! \
+			--region $(REGION) \
+			--capabilities CAPABILITY_IAM && \
+		echo Waiting for stack update to complete... && \
+		aws cloudformation wait stack-update-complete --stack-name $(STACK_NAME) --region $(REGION)) || \
+		(echo Stack does not exist - creating... && \
+		aws cloudformation create-stack \
+			--stack-name $(STACK_NAME) \
+			--template-body file://template.yaml \
+			--parameters !PARAMS! \
+			--region $(REGION) \
+			--capabilities CAPABILITY_IAM && \
+		echo Waiting for stack creation to complete... && \
+		echo This may take 15-30 minutes for CloudFront distribution... && \
+		aws cloudformation wait stack-create-complete --stack-name $(STACK_NAME) --region $(REGION))
 	@echo.
 	@echo ==== Deployment Information ====
 	@make outputs
 
-outputs: ## Show Terraform outputs (bucket name, CloudFront domain, etc.)
+outputs: check-aws ## Show stack outputs (bucket name, CloudFront domain, etc.)
 	@echo Infrastructure Details:
-	@echo   S3 Bucket: $$(cd terraform && terraform output -raw s3_bucket_name)
-	@echo   CloudFront Domain: $$(cd terraform && terraform output -raw cloudfront_domain)
-	@echo   CloudFront Distribution ID: $$(cd terraform && terraform output -raw cloudfront_distribution_id)
+	@echo   S3 Bucket: $$(aws cloudformation describe-stacks --stack-name $(STACK_NAME) --region $(REGION) --query 'Stacks[0].Outputs[?OutputKey==`S3BucketName`].OutputValue' --output text)
+	@echo   CloudFront Domain: $$(aws cloudformation describe-stacks --stack-name $(STACK_NAME) --region $(REGION) --query 'Stacks[0].Outputs[?OutputKey==`CloudFrontDomain`].OutputValue' --output text)
+	@echo   CloudFront Distribution ID: $$(aws cloudformation describe-stacks --stack-name $(STACK_NAME) --region $(REGION) --query 'Stacks[0].Outputs[?OutputKey==`CloudFrontDistributionId`].OutputValue' --output text)
 	@echo.
-	@echo Your site is available at: https://$$(cd terraform && terraform output -raw cloudfront_domain)
+	@echo Cognito Configuration:
+	@echo   User Pool ID: $$(aws cloudformation describe-stacks --stack-name $(STACK_NAME) --region $(REGION) --query 'Stacks[0].Outputs[?OutputKey==`CognitoUserPoolId`].OutputValue' --output text)
+	@echo   User Pool Client ID: $$(aws cloudformation describe-stacks --stack-name $(STACK_NAME) --region $(REGION) --query 'Stacks[0].Outputs[?OutputKey==`CognitoUserPoolClientId`].OutputValue' --output text)
+	@echo   Region: $$(aws cloudformation describe-stacks --stack-name $(STACK_NAME) --region $(REGION) --query 'Stacks[0].Outputs[?OutputKey==`CognitoRegion`].OutputValue' --output text)
+	@echo.
+	@echo Add these to your .env file:
+	@echo   VITE_COGNITO_USER_POOL_ID=$$(aws cloudformation describe-stacks --stack-name $(STACK_NAME) --region $(REGION) --query 'Stacks[0].Outputs[?OutputKey==`CognitoUserPoolId`].OutputValue' --output text)
+	@echo   VITE_COGNITO_USER_POOL_CLIENT_ID=$$(aws cloudformation describe-stacks --stack-name $(STACK_NAME) --region $(REGION) --query 'Stacks[0].Outputs[?OutputKey==`CognitoUserPoolClientId`].OutputValue' --output text)
+	@echo   VITE_AWS_REGION=$$(aws cloudformation describe-stacks --stack-name $(STACK_NAME) --region $(REGION) --query 'Stacks[0].Outputs[?OutputKey==`CognitoRegion`].OutputValue' --output text)
+	@echo.
+	@echo Your site is available at: $$(aws cloudformation describe-stacks --stack-name $(STACK_NAME) --region $(REGION) --query 'Stacks[0].Outputs[?OutputKey==`CloudFrontURL`].OutputValue' --output text)
 
-destroy: ## Destroy all infrastructure (use with caution!)
+destroy: check-aws ## Destroy all infrastructure (use with caution!)
 	@echo WARNING: This will destroy all infrastructure!
 	@echo Press Ctrl+C to cancel, or wait 5 seconds to continue...
 	@timeout /t 5 /nobreak >nul 2>&1 || sleep 5
-	cd terraform && terraform destroy -auto-approve -var="bucket_name=$(BUCKET_NAME)" -var="region=$(REGION)"
+	@aws cloudformation delete-stack --stack-name $(STACK_NAME) --region $(REGION)
+	@echo Waiting for stack deletion to complete...
+	@aws cloudformation wait stack-delete-complete --stack-name $(STACK_NAME) --region $(REGION)
+	@echo [SUCCESS] Stack deleted!
 
 # ==== DEPLOYMENT ====
 
@@ -190,7 +237,7 @@ deploy: build deploy-only ## Build and deploy to AWS
 
 deploy-only: check-aws check-env ## Deploy to AWS without rebuilding
 	@echo Deploying to S3 bucket: $(BUCKET_NAME)
-	aws s3 sync dist/ s3://$(BUCKET_NAME) --delete
+	aws s3 sync dist/ s3://$(BUCKET_NAME) --delete --region $(REGION)
 	@echo.
 	@set "DIST_ID=$(CLOUDFRONT_DISTRIBUTION_ID)" & \
 	if "!DIST_ID!"=="" set "DIST_ID=$(get_distribution_id)" & \

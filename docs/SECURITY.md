@@ -40,13 +40,6 @@ Instead, please report them via email to the repository owner or through GitHub'
 - Rotate credentials regularly
 - Use AWS Secrets Manager or Parameter Store for secrets
 
-### Terraform State
-
-- **Never** commit `*.tfstate` files (they may contain sensitive data)
-- Use remote state (S3 + DynamoDB) for production
-- Enable state file encryption
-- Restrict access to state files
-
 ### GitHub Secrets
 
 For CI/CD, use GitHub Secrets:
@@ -120,6 +113,7 @@ For production deployments:
    ```
 
 4. **Use custom domain with ACM certificate**:
+
    ```hcl
    aliases = ["www.example.com"]
    viewer_certificate {

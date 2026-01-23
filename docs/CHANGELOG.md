@@ -53,7 +53,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **SECURITY.md** - Security policy and best practices
 - **QUICK_REFERENCE.md** - Command cheat sheet
 - **CHANGELOG.md** - Version history
-- **terraform/README.md** - Infrastructure documentation
+- **template.yaml** - CloudFormation infrastructure template
 - **src/test/README.md** - Testing documentation
 - **.env.example** - Environment variable template
 

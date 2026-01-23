@@ -1,0 +1,273 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: 'React Frontend on AWS - S3 + CloudFront CDN + Cognito Authentication'
+
+Parameters:
+  BucketName:
+    Type: String
+    Description: Name of the S3 bucket for hosting frontend (must be globally unique)
+    MinLength: 3
+    MaxLength: 63
+    AllowedPattern: '^[a-z0-9][a-z0-9-]*[a-z0-9]$'
+    ConstraintDescription: Bucket name must be lowercase, alphanumeric with hyphens
+
+  Environment:
+    Type: String
+    Description: Environment name (e.g., production, staging)
+    Default: Production
+    AllowedValues:
+      - Production
+      - Staging
+      - Development
+
+  AllowedIPRanges:
+    Type: CommaDelimitedList
+    Description: Comma-separated list of CIDR blocks allowed to access the app (e.g., 10.0.0.0/8,172.16.0.0/12). Leave empty for public access.
+    Default: ''
+
+  AllowedEmailDomains:
+    Type: CommaDelimitedList
+    Description: Comma-separated list of email domains allowed to sign up (e.g., company.com,example.org). Leave empty to allow any domain.
+    Default: ''
+
+Conditions:
+  HasIPRestrictions: !Not [!Equals [!Join ['', !Ref AllowedIPRanges], '']]
+
+Resources:
+  # S3 Bucket for hosting
+  FrontendBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      BucketName: !Ref BucketName
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      Tags:
+        - Key: Name
+          Value: Frontend Hosting
+        - Key: Environment
+          Value: !Ref Environment
+
+  # CloudFront Origin Access Identity
+  CloudFrontOAI:
+    Type: AWS::CloudFront::OriginAccessIdentity
+    Properties:
+      OriginAccessIdentityConfig:
+        Comment: !Sub 'OAI for ${BucketName}'
+
+  # S3 Bucket Policy to allow CloudFront OAI access
+  FrontendBucketPolicy:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref FrontendBucket
+      PolicyDocument:
+        Statement:
+          - Sid: AllowCloudFrontServicePrincipal
+            Effect: Allow
+            Principal:
+              AWS: !Sub 'arn:aws:iam::cloudfront:user/CloudFront Origin Access Identity ${CloudFrontOAI.Id}'
+            Action: 's3:GetObject'
+            Resource: !Sub '${FrontendBucket}/*'
+        Version: '2012-10-17'
+    DependsOn:
+      - FrontendBucket
+
+  # AWS WAF Web ACL for IP restrictions (optional - only created if IP ranges provided)
+  WAFWebACL:
+    Type: AWS::WAFv2::WebACL
+    Condition: HasIPRestrictions
+    Properties:
+      Name: !Sub '${BucketName}-waf-acl'
+      Scope: CLOUDFRONT
+      DefaultAction:
+        Allow: {}
+      Rules:
+        - Name: IPWhitelistRule
+          Priority: 1
+          Statement:
+            NotStatement:
+              Statement:
+                IPSetReferenceStatement:
+                  Arn: !GetAtt WAFIPSet.Arn
+          Action:
+            Block: {}
+          VisibilityConfig:
+            SampledRequestsEnabled: true
+            CloudWatchMetricsEnabled: true
+            MetricName: IPWhitelistRule
+      VisibilityConfig:
+        SampledRequestsEnabled: true
+        CloudWatchMetricsEnabled: true
+        MetricName: !Sub '${BucketName}-waf-metrics'
+      Tags:
+        - Key: Name
+          Value: WAF ACL
+        - Key: Environment
+          Value: !Ref Environment
+
+  # WAF IP Set for allowed IP ranges
+  WAFIPSet:
+    Type: AWS::WAFv2::IPSet
+    Condition: HasIPRestrictions
+    Properties:
+      Name: !Sub '${BucketName}-ip-set'
+      Scope: CLOUDFRONT
+      Addresses: !Ref AllowedIPRanges
+      IPAddressVersion: IPV4
+      Tags:
+        - Key: Name
+          Value: WAF IP Set
+        - Key: Environment
+          Value: !Ref Environment
+
+  # CloudFront Distribution
+  CloudFrontDistribution:
+    Type: AWS::CloudFront::Distribution
+    Properties:
+      DistributionConfig:
+        Enabled: true
+        IsIPV6Enabled: true
+        DefaultRootObject: index.html
+        Comment: !Sub 'CloudFront distribution for ${BucketName}'
+        WebACLId: !If [HasIPRestrictions, !GetAtt WAFWebACL.Arn, !Ref 'AWS::NoValue']
+        Origins:
+          - Id: s3-frontend
+            DomainName: !GetAtt FrontendBucket.RegionalDomainName
+            S3OriginConfig:
+              OriginAccessIdentity: !Sub 'origin-access-identity/cloudfront/${CloudFrontOAI.Id}'
+        DefaultCacheBehavior:
+          TargetOriginId: s3-frontend
+          ViewerProtocolPolicy: redirect-to-https
+          AllowedMethods:
+            - GET
+            - HEAD
+            - OPTIONS
+          CachedMethods:
+            - GET
+            - HEAD
+          ForwardedValues:
+            QueryString: false
+            Cookies:
+              Forward: none
+          MinTTL: 0
+          DefaultTTL: 3600
+          MaxTTL: 86400
+          Compress: true
+        CustomErrorResponses:
+          - ErrorCode: 404
+            ResponseCode: 200
+            ResponsePagePath: /index.html
+            ErrorCachingMinTTL: 300
+          - ErrorCode: 403
+            ResponseCode: 200
+            ResponsePagePath: /index.html
+            ErrorCachingMinTTL: 300
+        ViewerCertificate:
+          CloudFrontDefaultCertificate: true
+        Restrictions:
+          GeoRestriction:
+            RestrictionType: none
+        PriceClass: PriceClass_100
+        Tags:
+          - Key: Name
+            Value: Frontend CDN
+          - Key: Environment
+          Value: !Ref Environment
+
+  # Cognito User Pool
+  CognitoUserPool:
+    Type: AWS::Cognito::UserPool
+    Properties:
+      UserPoolName: !Sub '${BucketName}-user-pool'
+      AutoVerifiedAttributes:
+        - email
+      UsernameAttributes:
+        - email
+      Policies:
+        PasswordPolicy:
+          MinimumLength: 8
+          RequireUppercase: true
+          RequireLowercase: true
+          RequireNumbers: true
+          RequireSymbols: true
+      Schema:
+        - Name: email
+          Required: true
+          Mutable: true
+        - Name: name
+          Required: false
+          Mutable: true
+      # Restrict signups to specific email domains if provided
+      AdminCreateUserConfig:
+        AllowAdminCreateUserOnly: false
+      # Email domain validation (handled in Lambda trigger if needed)
+      # For now, we'll rely on the app to validate domains
+      Tags:
+        - Key: Name
+          Value: User Pool
+        - Key: Environment
+          Value: !Ref Environment
+
+  # Cognito User Pool Client (for web app)
+  CognitoUserPoolClient:
+    Type: AWS::Cognito::UserPoolClient
+    Properties:
+      ClientName: !Sub '${BucketName}-web-client'
+      UserPoolId: !Ref CognitoUserPool
+      GenerateSecret: false
+      ExplicitAuthFlows:
+        - ALLOW_USER_SRP_AUTH
+        - ALLOW_REFRESH_TOKEN_AUTH
+        - ALLOW_USER_PASSWORD_AUTH
+      TokenValidityUnits:
+        AccessToken: hours
+        IdToken: hours
+        RefreshToken: days
+      AccessTokenValidity: 1
+      IdTokenValidity: 1
+      RefreshTokenValidity: 30
+      PreventUserExistenceErrors: ENABLED
+
+Outputs:
+  S3BucketName:
+    Description: The name of the S3 bucket
+    Value: !Ref FrontendBucket
+    Export:
+      Name: !Sub '${AWS::StackName}-S3BucketName'
+
+  CloudFrontDomain:
+    Description: The CloudFront distribution domain name
+    Value: !GetAtt CloudFrontDistribution.DomainName
+    Export:
+      Name: !Sub '${AWS::StackName}-CloudFrontDomain'
+
+  CloudFrontDistributionId:
+    Description: The CloudFront distribution ID (needed for cache invalidation)
+    Value: !Ref CloudFrontDistribution
+    Export:
+      Name: !Sub '${AWS::StackName}-CloudFrontDistributionId'
+
+  CloudFrontURL:
+    Description: The full URL to access your site
+    Value: !Sub 'https://${CloudFrontDistribution.DomainName}'
+    Export:
+      Name: !Sub '${AWS::StackName}-CloudFrontURL'
+
+  CognitoUserPoolId:
+    Description: Cognito User Pool ID
+    Value: !Ref CognitoUserPool
+    Export:
+      Name: !Sub '${AWS::StackName}-CognitoUserPoolId'
+
+  CognitoUserPoolClientId:
+    Description: Cognito User Pool Client ID (for web app)
+    Value: !Ref CognitoUserPoolClient
+    Export:
+      Name: !Sub '${AWS::StackName}-CognitoUserPoolClientId'
+
+  CognitoRegion:
+    Description: AWS Region (for Amplify configuration)
+    Value: !Ref AWS::Region
+    Export:
+      Name: !Sub '${AWS::StackName}-CognitoRegion'
